@@ -1,6 +1,7 @@
 import { ThemedView } from "@/components/themed-view";
 import { useRef } from "react";
 import { StyleSheet, View, Animated, Image, Pressable } from "react-native";
+import { useEffect } from "react";
 
 const GAME_WIDTH = 800;
 const GAME_HEIGHT = 300;
@@ -29,6 +30,31 @@ export default function DinoScreen() {
       estaPulando.current = false;
     });
   };
+
+const obstaculo = useRef(new Animated.Value(GAME_WIDTH)).current;
+
+useEffect(() => {
+  const animacao = Animated.loop(
+    Animated.sequence([
+      Animated.timing(obstaculo, {
+        toValue: -120,
+        duration: 3700,
+        useNativeDriver: true,
+      }),
+
+      Animated.timing(obstaculo, {
+        toValue: GAME_WIDTH,
+        duration: 0,
+        useNativeDriver: true,
+      }),
+    ])
+  );
+
+  animacao.start();
+
+  return () => animacao.stop();
+}, []);
+
   return (
     <ThemedView style={styles.container}>
       <Pressable onPressIn={iniciarPulo} style={styles.game}>
@@ -61,18 +87,23 @@ export default function DinoScreen() {
           />
         </Animated.View>
 
-        <View style={styles.cactus}>
-          <Image
-            source={require("@/assets/images/galinha-barreira.png")}
-            style={{
-              width: 115,
-              right: 37,
-              bottom: 10,
-              height: 54,
-              resizeMode: "contain",
-            }}
-          />
-        </View>
+        <Animated.View
+  style={[
+    styles.cactus,
+    {
+      transform: [{ translateX: obstaculo }],
+    },
+  ]}
+>
+  <Image
+    source={require("@/assets/images/galinha-barreira.png")}
+    style={{
+      width: 115,
+      height: 54,
+      resizeMode: "contain",
+    }}
+  />
+</Animated.View>
       </Pressable>
     </ThemedView>
   );
@@ -108,9 +139,9 @@ const styles = StyleSheet.create({
   cactus: {
     position: "absolute",
     bottom: GROUND,
-    left: GAME_WIDTH - 20, // começa na borda direita
-    width: 20,
-    height: 40,
+    left: 0,
+    width: 115,
+    height: 54,
     backgroundColor: "transparent",
   },
 });

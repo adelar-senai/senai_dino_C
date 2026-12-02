@@ -1,62 +1,113 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ThemedView } from "@/components/themed-view";
+import { useRef } from "react";
+import { StyleSheet, View, Animated, Image, Pressable } from "react-native";
+import { useEffect } from "react";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+const GAME_WIDTH = 800;
+const GAME_HEIGHT = 300;
+const GROUND = 40; // altura do chão
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+export default function DinoScreen() {
+  const pulo = useRef(new Animated.Value(0)).current;
+  const estaPulando = useRef(false);
+  const obstaculo = useRef(new Animated.Value(GAME_WIDTH)).current;
+
+  const iniciarPulo = () => {
+    if (estaPulando.current) return;
+    estaPulando.current = true;
+
+    Animated.sequence([
+      Animated.timing(pulo, {
+        toValue: -110,
+        duration: 350,
+        useNativeDriver: true,
+      }),
+      Animated.timing(pulo, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      estaPulando.current = false;
+    });
+  };
+
+  useEffect(() => {
+    const animacao = Animated.loop(
+      Animated.sequence([
+        Animated.timing(obstaculo, {
+          toValue: -120,
+          duration: 3700,
+          useNativeDriver: true,
+        }),
+
+        Animated.timing(obstaculo, {
+          toValue: GAME_WIDTH,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ]),
     );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
 
-export default function HomeScreen() {
+    animacao.start();
+
+    return () => animacao.stop();
+  }, []);
+
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <Pressable onPressIn={iniciarPulo} style={styles.game}>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <Image
+          source={require("@/assets/images/cenario do jogo.png")}
+          style={{
+            width: 850,
+            right: 40,
+            height: 320,
+          }}
+        />
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        <Animated.View
+          style={[
+            styles.dino,
+            {
+              transform: [{ translateY: pulo }],
+            },
+          ]}
+        >
+          
+          <Image
+            source={require("@/assets/images/lin-correndo.png")}
+            style={{
+              width: 115,
+              right: 37,
+              height: 90,
+              bottom: 30,
+              resizeMode: "contain",
+            }}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        </Animated.View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
+        <Animated.View
+          style={[
+            styles.cactus,
+            {
+              transform: [{ translateX: obstaculo }],
+            },
+          ]}
+        >
+          <Image
+            source={require("@/assets/images/galinha-barreira.png")}
+            style={{
+              width: 115,
+              right: 33,
+              height: 50,
+              bottom: -5.9,
+              resizeMode: "contain",
+            }}
+          />
+        </Animated.View>
+      </Pressable>
     </ThemedView>
   );
 }
@@ -64,35 +115,35 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#302e2e",
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  game: {
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    position: "relative", // referência para os filhos absolutos
+    overflow: "hidden", // cacto some ao sair da área
+    backgroundColor: "#f7f7f7",
+    borderWidth: 4,
+    borderColor: "#09d6fa",
+    borderRadius: 8,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+
+  dino: {
+    position: "absolute",
+    bottom: GROUND, // em cima do chão
+    left: 40,
+    width: 44,
+    height: 48,
+    backgroundColor: "blue",
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  cactus: {
+    position: "absolute",
+    bottom: GROUND,
+    left: 0,
+    width: 50,
+    height: 54,
+    backgroundColor: "green",
   },
 });

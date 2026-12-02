@@ -1,16 +1,35 @@
 import { ThemedView } from "@/components/themed-view";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { StyleSheet, View, Animated, Image, Pressable } from "react-native";
-import { useEffect } from "react";
 
 const GAME_WIDTH = 800;
 const GAME_HEIGHT = 300;
 const GROUND = 40; // altura do chão
 
+type hitbox = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+function detectarColisao(a: hitbox, b: hitbox) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
 export default function DinoScreen() {
   const pulo = useRef(new Animated.Value(0)).current;
   const estaPulando = useRef(false);
   const obstaculo = useRef(new Animated.Value(GAME_WIDTH)).current;
+  const [gameOver, setGameOver] = useState(false);
+  const puloAtual = useRef(0);
+  const obstaculoAtual = useRef(GAME_WIDTH);
+  const animacaoObstaculo = useRef<Animated.CompositeAnimation | null>(null);
 
   const iniciarPulo = () => {
     if (estaPulando.current) return;
@@ -27,8 +46,10 @@ export default function DinoScreen() {
         duration: 400,
         useNativeDriver: true,
       }),
-    ]).start(() => {
-      estaPulando.current = false;
+    ]).start(({ finished }) => {
+      if (finished) {
+        estaPulando.current = false;
+      }
     });
   };
 
@@ -48,7 +69,7 @@ export default function DinoScreen() {
         }),
       ]),
     );
-
+    animacaoObstaculo.current = animacao;
     animacao.start();
 
     return () => animacao.stop();
@@ -57,7 +78,6 @@ export default function DinoScreen() {
   return (
     <ThemedView style={styles.container}>
       <Pressable onPressIn={iniciarPulo} style={styles.game}>
-
         <Image
           source={require("@/assets/images/cenario do jogo.png")}
           style={{
@@ -75,7 +95,6 @@ export default function DinoScreen() {
             },
           ]}
         >
-          
           <Image
             source={require("@/assets/images/lin-correndo.png")}
             style={{
@@ -102,7 +121,6 @@ export default function DinoScreen() {
               width: 115,
               right: 33,
               height: 50,
-              bottom: -5.9,
               resizeMode: "contain",
             }}
           />
@@ -143,7 +161,7 @@ const styles = StyleSheet.create({
     bottom: GROUND,
     left: 0,
     width: 50,
-    height: 54,
+    height: 45,
     backgroundColor: "green",
   },
 });

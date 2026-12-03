@@ -32,7 +32,7 @@ export default function DinoScreen() {
   const animacaoObstaculo = useRef<Animated.CompositeAnimation | null>(null);
 
   const iniciarPulo = () => {
-    if (estaPulando.current) return;
+    if (estaPulando.current || gameOver) return;
     estaPulando.current = true;
 
     Animated.sequence([
@@ -75,6 +75,55 @@ export default function DinoScreen() {
     return () => animacao.stop();
   }, []);
 
+  useEffect(() => {
+    if (gameOver) return;
+
+    const listenerPulo = pulo.addListener(({ value }) => {
+      puloAtual.current = value;
+    });
+
+    const listenerObstaculo = obstaculo.addListener(({ value }) => {
+      obstaculoAtual.current = value;
+    });
+
+    let frameId: number;
+
+    function verificarColisao() {
+      const dino: hitbox = {
+        x: 40,
+        y: GAME_HEIGHT - GROUND - 48 + puloAtual.current,
+        width: 44,
+        height: 48,
+      };
+
+      const galinha: hitbox = {
+        x: obstaculoAtual.current,
+        y: GAME_HEIGHT - GROUND - 45,
+        width: 50,
+        height: 45,
+      };
+
+      if (detectarColisao(dino, galinha)) {
+        setGameOver(true);
+        estaPulando.current = false;
+
+        animacaoObstaculo.current?.stop();
+        obstaculo.stopAnimation();
+        pulo.stopAnimation();
+        return;
+      }
+      frameId = requestAnimationFrame(verificarColisao);
+    }
+    frameId = requestAnimationFrame(verificarColisao);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      pulo.removeListener(listenerPulo);
+
+      obstaculo.removeListener(listenerObstaculo);
+    };
+  }, [gameOver]);
+
   return (
     <ThemedView style={styles.container}>
       <Pressable onPressIn={iniciarPulo} style={styles.game}>
@@ -101,7 +150,7 @@ export default function DinoScreen() {
               width: 115,
               right: 37,
               height: 90,
-              bottom: 30,
+              bottom: 27,
               resizeMode: "contain",
             }}
           />
@@ -120,6 +169,7 @@ export default function DinoScreen() {
             style={{
               width: 115,
               right: 33,
+              bottom: 8,
               height: 50,
               resizeMode: "contain",
             }}
@@ -160,8 +210,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: GROUND,
     left: 0,
-    width: 50,
-    height: 45,
+    width: 45,
+    height: 38,
     backgroundColor: "green",
   },
 });

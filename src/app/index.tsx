@@ -1,10 +1,26 @@
 import { ThemedView } from "@/components/themed-view";
 import { useRef, useState, useEffect } from "react";
-import { StyleSheet, View, Animated, Image, Pressable } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Animated,
+  Image,
+  Pressable,
+  Easing,
+  Platform,
+} from "react-native";
+
+const cenario = require("@/assets/images/cenario do jogo.png");
 
 const GAME_WIDTH = 800;
 const GAME_HEIGHT = 300;
 const GROUND = 40; // altura do chão
+
+const CENARIO_H = 320;
+const CENARIO_W = 960;
+const PASSO = 958;
+
+const VELOCIDADE = (GAME_WIDTH + 120) / 3700;
 
 type hitbox = {
   x: number;
@@ -30,6 +46,30 @@ export default function DinoScreen() {
   const puloAtual = useRef(0);
   const obstaculoAtual = useRef(GAME_WIDTH);
   const animacaoObstaculo = useRef<Animated.CompositeAnimation | null>(null);
+  const cenarioX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (gameOver) return;
+
+    const passada = () => {
+      cenarioX.setValue(0);
+
+      Animated.timing(cenarioX, {
+        toValue: -PASSO,
+        duration: PASSO / VELOCIDADE,
+        easing: Easing.linear,
+        useNativeDriver: Platform.OS !== "web",
+      }).start(({ finished }) => {
+        if (finished) passada(); // terminou normalmente: começa outra
+      });
+    };
+
+    passada();
+
+    return () => {
+      cenarioX.stopAnimation(); // game over (ou saiu da tela): congela onde está
+    };
+  }, [gameOver]);
 
   const iniciarPulo = () => {
     if (estaPulando.current || gameOver) return;
@@ -37,13 +77,13 @@ export default function DinoScreen() {
 
     Animated.sequence([
       Animated.timing(pulo, {
-        toValue: -110,
-        duration: 350,
+        toValue: -130,
+        duration: 450,
         useNativeDriver: true,
       }),
       Animated.timing(pulo, {
         toValue: 0,
-        duration: 400,
+        duration: 450,
         useNativeDriver: true,
       }),
     ]).start(({ finished }) => {
@@ -59,6 +99,7 @@ export default function DinoScreen() {
         Animated.timing(obstaculo, {
           toValue: -120,
           duration: 3700,
+          easing: Easing.linear,
           useNativeDriver: true,
         }),
 
@@ -127,14 +168,21 @@ export default function DinoScreen() {
   return (
     <ThemedView style={styles.container}>
       <Pressable onPressIn={iniciarPulo} style={styles.game}>
-        <Image
-          source={require("@/assets/images/cenario do jogo.png")}
-          style={{
-            width: 850,
-            right: 40,
-            height: 320,
-          }}
-        />
+        {[0, 1].map((i) => (
+          <Animated.Image
+            key={i}
+            source={cenario}
+            resizeMode="stretch"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: i * PASSO,
+              width: CENARIO_W,
+              height: CENARIO_H,
+              transform: [{ translateX: cenarioX }],
+            }}
+          />
+        ))}
 
         <Animated.View
           style={[
@@ -191,7 +239,7 @@ const styles = StyleSheet.create({
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
     position: "relative", // referência para os filhos absolutos
-    overflow: "hidden", // cacto some ao sair da área
+    overflow: "hidden", // tudo que sai da área some
     backgroundColor: "#f7f7f7",
     borderWidth: 4,
     borderColor: "#09d6fa",
